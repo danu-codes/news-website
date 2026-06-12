@@ -5,51 +5,46 @@ import { verifyToken } from "../middleware/auth.js"
 
 const router = express.Router()
 
-// GET ALL
+// GET ALL (public)
 router.get("/", async (req, res) => {
-  const news = await News.find()
+  const news = await News.find().sort({ createdAt: -1 })
   res.json(news)
 })
 
-// GET ONE
+// GET ONE (public)
 router.get("/:id", async (req, res) => {
   const news = await News.findById(req.params.id)
   res.json(news)
 })
 
-router.post("/", upload.single("image"), async (req, res) => {
-  try {
-    const newNews = new News({
-      title: req.body.title,
-      description: req.body.description,
-      content: req.body.content,
-      image: req.file ? req.file.filename : null
-    })
+/* =========================
+   PROTECTED ROUTES (ADMIN)
+========================= */
 
-    await newNews.save()
-    res.json(newNews)
-  } catch (err) {
-    res.status(500).json(err)
+// CREATE NEWS (protected)
+router.post(
+  "/",
+  verifyToken,
+  upload.single("image"),
+  async (req, res) => {
+    try {
+      const newNews = new News({
+        title: req.body.title,
+        description: req.body.description,
+        content: req.body.content,
+        image: req.file ? req.file.filename : null
+      })
+
+      await newNews.save()
+      res.json(newNews)
+    } catch (err) {
+      res.status(500).json(err)
+    }
   }
-})
+)
 
-router.post("/", verifyToken, upload.single("image"), async (req, res) => {
-  try {
-    const newNews = new News({
-      title: req.body.title,
-      description: req.body.description,
-      content: req.body.content,
-      image: req.file ? req.file.filename : null
-    })
-
-    await newNews.save()
-    res.json(newNews)
-  } catch (err) {
-    res.status(500).json(err)
-  }
-})
-
-router.put("/:id", async (req, res) => {
+// UPDATE NEWS (protected)
+router.put("/:id", verifyToken, async (req, res) => {
   try {
     const updated = await News.findByIdAndUpdate(
       req.params.id,
@@ -63,15 +58,14 @@ router.put("/:id", async (req, res) => {
   }
 })
 
-router.delete("/:id", async (req, res) => {
+// DELETE NEWS (protected)
+router.delete("/:id", verifyToken, async (req, res) => {
   try {
     await News.findByIdAndDelete(req.params.id)
-    res.json("News deleted successfully")
+    res.json({ message: "Deleted successfully" })
   } catch (err) {
     res.status(500).json(err)
   }
 })
-
-
 
 export default router

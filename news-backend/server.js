@@ -31,7 +31,6 @@ mongoose.connect(process.env.MONGO_URI)
   })
   .catch(err => console.log(err))
 
-
-  
-
 app.use("/uploads", express.static("uploads"))
+
+console.log("AUTH ROUTE LOADED")
